@@ -1,0 +1,42 @@
+name: Build WorkTrack app
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r requirements.txt pyinstaller
+      - name: Build WorkTrack.exe
+        run: pyinstaller --noconfirm --onefile --windowed --name WorkTrack --collect-submodules pystray --collect-submodules pynput worktrack_agent.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WorkTrack-Windows
+          path: dist/WorkTrack.exe
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r requirements.txt pyinstaller
+      - name: Build WorkTrack.app
+        run: pyinstaller --noconfirm --windowed --name WorkTrack --osx-bundle-identifier com.buyanyinsurance.worktrack --collect-submodules pystray --collect-submodules pynput worktrack_agent.py
+      - name: Hide Dock icon, sign and zip
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :LSUIElement bool true" dist/WorkTrack.app/Contents/Info.plist
+          codesign --force --deep --sign - dist/WorkTrack.app
+          ditto -c -k --keepParent dist/WorkTrack.app WorkTrack-Mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WorkTrack-Mac
+          path: WorkTrack-Mac.zip
